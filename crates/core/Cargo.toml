@@ -1,0 +1,23 @@
+# nine-router-core — domain murni 9router Rust.
+# Tanpa dependensi web/database: mudah diunit-test dan dipakai ulang oleh binary.
+[package]
+name = "nine-router-core"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+rand.workspace = true
+argon2.workspace = true
+bcrypt.workspace = true
+hmac.workspace = true
+jsonwebtoken.workspace = true
+regex.workspace = true

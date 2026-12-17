@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9Router Rust — Dashboard</title>
+<meta name="description" content="9Router Rust: AI gateway & token saver dashboard">
+<style>
+:root{
+  --bg:#0b1020; --bg2:#0f172a; --panel:#111c33; --panel2:#16233f; --line:#22345c; --text:#e5edff; --muted:#8ea3c8;
+  --brand:#7c6cff; --brand2:#22d3ee; --ok:#34d399; --warn:#fbbf24; --err:#fb7185; --radius:14px;
+  --shadow:0 10px 30px rgba(2,6,23,.45);
+}
+[data-theme="light"]{ --bg:#f4f6fb; --bg2:#ffffff; --panel:#ffffff; --panel2:#eef2fb; --line:#d7e0f2; --text:#16233f; --muted:#5b6f96; --shadow:0 8px 24px rgba(30,50,100,.10); }
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
+a{color:var(--brand2);text-decoration:none}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:.55rem .7rem;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+label{display:block;font-size:.82rem;color:var(--muted);margin:.65rem 0 .25rem}
+.btn{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:.5rem .9rem;border-radius:10px;transition:.15s}
+.btn:hover{border-color:var(--brand);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));border-color:transparent;color:#fff;font-weight:600}
+.btn.danger{background:transparent;border-color:var(--err);color:var(--err)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.small{padding:.3rem .6rem;font-size:.85rem;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.layout{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.sidebar{background:var(--bg2);border-right:1px solid var(--line);padding:1.1rem .8rem;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:800;font-size:1.15rem;letter-spacing:.02em;padding:.2rem .5rem 1rem}
+.brand span{background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav a{display:flex;gap:.6rem;align-items:center;padding:.5rem .65rem;border-radius:10px;color:var(--muted);margin:.1rem 0}
+.nav a:hover{background:var(--panel2);color:var(--text)}
+.nav a.active{background:linear-gradient(135deg,rgba(124,108,255,.25),rgba(34,211,238,.18));color:var(--text);font-weight:600}
+.nav .ico{width:1.15rem;text-align:center}
+.main{padding:1.4rem 1.8rem 3rem;max-width:1280px;width:100%;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.2rem}
+h1{font-size:1.5rem;margin:.2rem 0 .4rem}
+h2{font-size:1.05rem;margin:1.4rem 0 .6rem}
+.sub{color:var(--muted);margin-top:0}
+.grid{display:grid;gap:1rem}
+.cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1rem 1.1rem;box-shadow:var(--shadow)}
+.card .num{font-size:1.6rem;font-weight:800}
+.card .lbl{color:var(--muted);font-size:.82rem;text-transform:uppercase;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{padding:.55rem .7rem;text-align:left;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:top}
+th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;background:var(--panel2)}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-block;padding:.1rem .5rem;border-radius:999px;font-size:.75rem;border:1px solid var(--line);background:var(--panel2)}
+.pill.ok{color:var(--ok);border-color:var(--ok)} .pill.warn{color:var(--warn);border-color:var(--warn)} .pill.err{color:var(--err);border-color:var(--err)} .pill.brand{color:var(--brand2);border-color:var(--brand2)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85em}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.skel{border-radius:8px;background:linear-gradient(90deg,var(--panel2) 25%,var(--line) 50%,var(--panel2) 75%);background-size:200% 100%;animation:shimmer 1.2s infinite;height:1rem}
+@keyframes shimmer{to{background-position:-200% 0}}
+.empty{text-align:center;padding:2.2rem 1rem;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius);background:var(--panel)}
+#toasts{position:fixed;right:1rem;bottom:1rem;display:flex;flex-direction:column;gap:.5rem;z-index:60;max-width:min(92vw,380px)}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:.7rem .9rem;box-shadow:var(--shadow);animation:slidein .2s ease}
+.toast.ok{border-left-color:var(--ok)} .toast.err{border-left-color:var(--err)}
+@keyframes slidein{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.modal-bg{position:fixed;inset:0;background:rgba(3,7,18,.62);display:flex;align-items:flex-start;justify-content:center;padding:4vh 1rem;z-index:50;overflow:auto}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1.2rem;width:min(680px,100%);box-shadow:var(--shadow)}
+.modal h3{margin:.2rem 0 1rem}
+.switch{position:relative;width:44px;height:24px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch .track{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:.2s;cursor:pointer}
+.switch .track:before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.switch input:checked + .track{background:var(--brand)}
+.switch input:checked + .track:before{transform:translateX(20px)}
+.progress{height:8px;background:var(--panel2);border-radius:999px;overflow:hidden}
+.progress > div{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+.chat{display:flex;flex-direction:column;gap:.7rem;max-height:52vh;overflow:auto;padding:.4rem}
+.bubble{max-width:82%;padding:.7rem .9rem;border-radius:14px;white-space:pre-wrap}
+.bubble.user{align-self:flex-end;background:linear-gradient(135deg,var(--brand),#5b8cff);color:#fff}
+.bubble.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+.logbox{background:#050a16;color:#a5f3fc;border-radius:12px;padding:1rem;height:420px;overflow:auto;font-family:ui-monospace,monospace;font-size:.82rem;white-space:pre-wrap}
+[data-theme="light"] .logbox{background:#0b1020}
+.loginwrap{min-height:100vh;display:grid;place-items:center;padding:1rem;background:radial-gradient(900px 500px at 20% -10%,rgba(124,108,255,.35),transparent),radial-gradient(800px 500px at 90% 110%,rgba(34,211,238,.25),transparent),var(--bg)}
+.loginbox{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:1.6rem;box-shadow:var(--shadow)}
+.hero{max-width:1040px;margin:0 auto;padding:4rem 1.2rem;text-align:center}
+.hero h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1}
+.grad{background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+canvas.chart{width:100%;height:220px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.hamburger{display:none}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;width:250px;z-index:40;transform:translateX(-102%);transition:.2s}
+  .sidebar.open{transform:none;box-shadow:var(--shadow)}
+  .hamburger{display:inline-flex}
+  .main{padding:1rem}
+}
+:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtN=n=>new Intl.NumberFormat().format(Number(n)||0);
+const fmt$ =n=>"$"+(Number(n)||0).toFixed(4);
+function toast(msg,type=""){const t=document.createElement("div");t.className="toast "+type;t.textContent=msg;$("#toasts").appendChild(t);setTimeout(()=>t.remove(),4200);}
+async function api(path,opts={}){
+  const token=localStorage.getItem("r9_token");
+  const headers={"Content-Type":"application/json",...(opts.headers||{})};
+  if(token&&!headers.Authorization)headers.Authorization="Bearer "+token;
+  const res=await fetch(path,{credentials:"same-origin",...opts,headers});
+  const ct=res.headers.get("content-type")||"";
+  const data=ct.includes("json")?await res.json().catch(()=>({})):await res.text();
+  if(res.status===401&&!opts.silent){localStorage.removeItem("r9_token");location.hash="#/login";}
+  return {status:res.status,ok:res.ok,data};
+}
+const I18N={en:{dashboard:"Dashboard",providers:"Providers",combos:"Combos",keys:"API Keys",models:"Models",usage:"Usage",quota:"Quota & Free Tier",proxy:"Proxy Pools",cli:"CLI Tools",endpoint:"Endpoint & Tunnel",saver:"Token Saver",translator:"Translator",chat:"Basic Chat",console:"Console Log",mitm:"MITM Proxy",profile:"Profile",media:"Media Providers",skills:"Prompt Skills",pxpipe:"PxPipe",pricing:"Pricing"},
+id:{dashboard:"Dasbor",providers:"Provider",combos:"Combo",keys:"Kunci API",models:"Model",usage:"Penggunaan",quota:"Kuota & Free Tier",proxy:"Proxy Pool",cli:"CLI Tools",endpoint:"Endpoint & Tunnel",saver:"Hemat Token",translator:"Penerjemah",chat:"Chat Dasar",console:"Log Konsol",mitm:"Proxy MITM",profile:"Profil",media:"Provider Media",skills:"Prompt Skills",pxpipe:"PxPipe",pricing:"Harga"}};
+let LANG=localStorage.getItem("r9_lang")||"en";
+const t=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;
+const NAV=[
+ ["dashboard","▦", "dashboard"],["providers","🔌","providers"],["combos","⛓","combos"],["keys","🔑","keys"],
+ ["models","🧠","models"],["usage","📊","usage"],["quota","🎁","quota"],["proxy-pools","🌐","proxy"],
+ ["cli-tools","⌨","cli"],["endpoint","🔗","endpoint"],["token-saver","🗜","saver"],["translator","🌍","translator"],
+ ["basic-chat","💬","chat"],["console-log","📟","console"],["mitm","🕵","mitm"],["media","🎬","media"],
+ ["skills","✨","skills"],["pxpipe","🖼","pxpipe"],["pricing","💲","pricing"],["profile","👤","profile"]
+];
+function themeBtn(){return `<button class="btn small ghost" id="themeBtn" title="Theme">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>`}
+function shell(content,active){
+  $("#app").innerHTML=`<div class="layout">
+   <aside class="sidebar" id="sidebar">
+     <div class="brand">9<span>Router</span> <span class="pill brand">Rust</span></div>
+     <nav class="nav" aria-label="Main">${NAV.map(([id,ico,key])=>`<a href="#/${id}" class="${active===id?"active":""}" data-nav="${id}"><span class="ico">${ico}</span>${esc(t(key))}</a>`).join("")}</nav>
+     <div style="margin-top:1.2rem" class="small muted">Gateway: <span class="mono">${esc(location.origin)}/v1</span></div>
+   </aside>
+   <main class="main">
+     <div class="topbar"><button class="btn small hamburger" id="burger">☰</button><div class="spacer"></div>${themeBtn()}<button class="btn small" id="logoutBtn">Logout</button></div>
+     ${content}
+   </main></div>`;
+  $("#burger")?.addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+  $("#themeBtn").addEventListener("click",()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";localStorage.setItem("r9_theme",d.dataset.theme);$("#themeBtn").textContent=d.dataset.theme==="dark"?"☀️":"🌙";});
+  $("#logoutBtn").addEventListener("click",async()=>{await api("/api/auth/logout",{method:"POST"});localStorage.removeItem("r9_token");location.hash="#/login";render();});
+  $$("#sidebar a").forEach(a=>a.addEventListener("click",()=>$("#sidebar").classList.remove("open")));
+}
+function skeleton(rows=4){return Array.from({length:rows},()=>`<div class="skel" style="margin:.5rem 0;height:2.2rem"></div>`).join("")}
+function emptyState(msg){return `<div class="empty"><div style="font-size:2rem">◎</div><p>${esc(msg)}</p></div>`}
+function modal(title,bodyHTML,onSubmit,submitLabel="Save"){
+  closeModal();
+  const bg=document.createElement("div");bg.className="modal-bg";bg.id="modalBg";
+  bg.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3><form id="modalForm">${bodyHTML}<div class="row" style="margin-top:1.1rem"><button type="button" class="btn" id="modalCancel">Cancel</button><span class="spacer"></span><button class="btn primary" type="submit">${esc(submitLabel)}</button></div></form></div>`;
+  document.body.appendChild(bg);
+  bg.querySelector("#modalCancel").onclick=closeModal;
+  bg.addEventListener("click",e=>{if(e.target===bg)closeModal();});
+  bg.querySelector("#modalForm").onsubmit=async e=>{e.preventDefault();try{await onSubmit(new FormData(e.target));closeModal();}catch(err){toast(err.message||String(err),"err");}};
+  bg.querySelector("input,textarea,select")?.focus();
+  return bg;
+}
+function closeModal(){$("#modalBg")?.remove();}
+const formVal=(fd,k)=>{const v=fd.get(k);return v==null?"":String(v).trim();};
+const formNum=(fd,k,d=0)=>{const v=parseFloat(formVal(fd,k));return Number.isFinite(v)?v:d;};
+const formInt=(fd,k,d=0)=>{const v=parseInt(formVal(fd,k),10);return Number.isFinite(v)?v:d;};
+function pill(ok,label){return `<span class="pill ${ok?"ok":"err"}">${esc(label??(ok?"OK":"Fail"))}</span>`}
+function switchHTML(id,checked,label){return `<label class="row" style="cursor:pointer"><span class="switch"><input type="checkbox" id="${id}" ${checked?"checked":""}><span class="track"></span></span><span>${esc(label)}</span></label>`}
+function drawChart(canvas,data){
+  if(!canvas||!data?.length)return;
+  const dpr=devicePixelRatio||1,w=canvas.clientWidth||800,h=220;
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  const x=canvas.getContext("2d");x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+  const max=Math.max(1,...data.map(d=>d.totalTokens||0));
+  const bw=Math.max(3,(w-40)/data.length-6);
+  const cs=getComputedStyle(document.documentElement);
+  data.forEach((d,i)=>{
+    const bh=(d.totalTokens/max)*(h-50);
+    x.fillStyle=i%2?"#22d3ee":"#7c6cff";
+    x.fillRect(28+i*(bw+6),h-28-bh,bw,bh);
+    if(i%Math.ceil(data.length/8||1)===0){x.fillStyle=cs.getPropertyValue("--muted");x.font="10px sans-serif";x.fillText(String(d.date||"").slice(5),28+i*(bw+6),h-8);}
+  });
+  x.strokeStyle=cs.getPropertyValue("--line");x.beginPath();x.moveTo(24,h-28);x.lineTo(w-10,h-28);x.stroke();
+}
+/* ---------------- Pages ---------------- */
+async function pageLogin(){
+  document.title="Login — 9Router Rust";
+  const st=await api("/api/auth/status",{silent:true});
+  const initialized=st.data?.hasPassword;
+  $("#app").innerHTML=`<div class="loginwrap"><form class="loginbox" id="loginForm">
+    <div class="brand" style="padding:0 0 .6rem;font-size:1.5rem">9<span>Router</span> <span class="pill brand">Rust</span></div>
+    <h1 style="font-size:1.25rem;margin:.2rem 0">${initialized?"Sign in":"First-time setup"}</h1>
+    <p class="muted small">${initialized?"Enter your dashboard password.":"No password set yet — create one now (or use the default only from localhost). "}</p>
+    <label>Password</label><input type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+    <div class="row" style="margin-top:1rem"><span class="spacer"></span>${themeBtn()}</div>
+    <button class="btn primary" style="width:100%;justify-content:center;margin-top:.6rem" type="submit">${initialized?"Sign in":"Set password & sign in"}</button>
+    ${st.data?.oidcConfigured?`<a class="btn" style="width:100%;justify-content:center;margin-top:.6rem" href="/api/auth/oidc/start">Sign in with OIDC</a>`:""}
+    <p class="muted small" id="loginMsg" role="alert"></p></form></div>`;
+  $("#themeBtn").addEventListener("click",()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";localStorage.setItem("r9_theme",d.dataset.theme);});
+  $("#loginForm").onsubmit=async e=>{
+    e.preventDefault();const fd=new FormData(e.target);const pw=formVal(fd,"password");
+    const msg=$("#loginMsg");
+    if(!initialized){
+      const r=await api("/api/init",{method:"POST",body:JSON.stringify({password:pw}),silent:true});
+      if(!r.ok){msg.textContent=r.data?.error||"setup failed";return;}
+    }
+    const r=await api("/api/auth/login",{method:"POST",body:JSON.stringify({password:pw}),silent:true});
+    if(r.data?.mustChangePassword){msg.textContent=r.data.error;toast("Default password must be changed before remote access","err");return;}
+    if(!r.ok){msg.textContent=r.data?.error||"login failed";return;}
+    if(r.data?.token)localStorage.setItem("r9_token",r.data.token);
+    toast("Signed in","ok");location.hash="#/dashboard";render();
+  };
+}
+function pageLanding(){
+  $("#app").innerHTML=`<div class="hero">
+    <div class="brand" style="font-size:1.4rem">9<span>Router</span> <span class="pill brand">Rust Edition</span></div>
+    <h1>Every AI subscription.<br><span class="grad">One endpoint. Zero downtime.</span></h1>
+    <p class="muted" style="max-width:640px;margin:1rem auto">Route Claude Code, Codex, Cursor, OpenCode and any OpenAI/Claude-compatible tool through 140+ providers with auto-fallback, token saving, and per-key budgets — now powered by a fast Rust core.</p>
+    <div class="row" style="justify-content:center"><a class="btn primary" href="#/login">Open Dashboard</a><a class="btn" href="/api/docs">API Docs</a></div>
+    <div class="grid cards" style="margin-top:2.5rem;text-align:left">
+      <div class="card"><div class="lbl">Auto-fallback</div><p class="small muted">Combos chain subscription → cheap → free models. Rate-limited providers cool down automatically.</p></div>
+      <div class="card"><div class="lbl">RTK Token Saver</div><p class="small muted">Tool outputs are compressed before hitting upstream models, saving real tokens on every request.</p></div>
+      <div class="card"><div class="lbl">Budgets & Keys</div><p class="small muted">Per-key RPM/TPM, quota, daily cost caps, model allow-lists, and IP whitelists.</p></div>
+      <div class="card"><div class="lbl">Rust-fast</div><p class="small muted">Single static binary, SQLite WAL, zero-cost streaming proxy, Prometheus metrics built in.</p></div>
+    </div></div>`;
+}
+async function pageDashboard(){
+  document.title="Dashboard — 9Router Rust";
+  shell(`<h1>${esc(t("dashboard"))}</h1><p class="sub">Gateway <span class="mono">${esc(location.origin)}/v1</span> · Rust build</p><div id="dashBody">${skeleton(6)}</div>`,"dashboard");
+  const [stats,versions,health] = await Promise.all([
+    api("/api/usage/stats",{silent:true}), api("/api/version",{silent:true}), api("/api/health",{silent:true})
+  ]);
+  const s=stats.data?.stats||{};
+  const chartRes=await api("/api/usage/chart?days=14",{silent:true});
+  const chart=chartRes.data?.data||[];
+  $("#dashBody").innerHTML=`
+   <div class="grid cards">
+     <div class="card"><div class="lbl">Requests total</div><div class="num">${fmtN(s.totalRequests)}</div><div class="muted small">today ${fmtN(s.todayRequests)}</div></div>
+     <div class="card"><div class="lbl">Tokens</div><div class="num">${fmtN(s.totalTokens)}</div><div class="muted small">prompt + completion</div></div>
+     <div class="card"><div class="lbl">Est. cost</div><div class="num">${fmt$(s.totalCostUsd)}</div><div class="muted small">from catalog pricing</div></div>
+     <div class="card"><div class="lbl">Success rate</div><div class="num">${s.successRate??0}%</div><div class="muted small">${fmtN(s.errors)} errors</div></div>
+     <div class="card"><div class="lbl">Version</div><div class="num" style="font-size:1.2rem">${esc(versions.data?.version||"-")}</div><div class="muted small">health: ${esc(health.data?.status||"-")}</div></div>
+   </div>
+   <h2>Last 14 days</h2>
+   ${chart.length?`<canvas class="chart" id="dashChart" aria-label="Usage chart"></canvas>`:`<div class="empty">No usage yet — connect a provider, then send a request to <span class="mono">/v1/chat/completions</span>.</div>`}
+   <h2>Quick start</h2>
+   <div class="card mono small">curl ${esc(location.origin)}/v1/chat/completions -H "Authorization: Bearer sk-…" -d '{"model":"&lt;alias/model&gt;","messages":[{"role":"user","content":"hi"}]}'</div>`;
+  drawChart($("#dashChart"),chart);
+}
+async function pageProviders(){
+  shell(`<h1>${esc(t("providers"))}</h1><p class="sub">Connect providers with API key, OAuth, or token import. <span class="mono">alias/model</span> is what clients send as model.</p>
+  <div class="row"><button class="btn primary" id="addConn">+ Add connection</button><input id="provSearch" placeholder="Search providers…" style="max-width:280px"><span class="spacer"></span><span id="provCount" class="muted small"></span></div>
+  <div id="provBody" style="margin-top:1rem">${skeleton(6)}</div>`,"providers");
+  const r=await api("/api/providers");
+  const all=r.data?.providers||[];const conns=r.data?.connections||[];
+  const renderList=q=>{
+    const list=all.filter(p=>!q||(p.alias+" "+p.name+" "+p.provider).toLowerCase().includes(q.toLowerCase()));
+    $("#provCount").textContent=`${list.length} providers · ${conns.length} connections`;
+    $("#provBody").innerHTML=list.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${list.map(p=>`
+      <div class="card"><div class="row"><strong>${esc(p.name)}</strong><span class="spacer"></span>${p.connectedCount?`<span class="pill ok">${p.connectedCount} connected</span>`:`<span class="pill">${esc(p.category)}</span>`}</div>
+      <div class="muted small mono">${esc(p.alias)} · ${esc(p.format||"openai")} · ${fmtN(p.catalogModels)} models</div>
+      <div class="row" style="margin-top:.7rem"><button class="btn small" data-add="${esc(p.alias)}">+ Connection</button>${p.connectedCount?`<button class="btn small ghost" data-filter="${esc(p.alias)}">Manage ↓</button>`:""}</div></div>`).join("")}</div>
+      <h2>Connections</h2>
+      ${conns.length?`<div style="overflow:auto"><table><thead><tr><th>Provider</th><th>Name</th><th>Auth</th><th>Priority</th><th>Active</th><th></th></tr></thead><tbody>
+      ${conns.map(c=>`<tr data-conn="${esc(c.provider)}"><td class="mono">${esc(c.provider)}</td><td>${esc(c.name||c.email||"—")}<div class="muted small">${esc(c.email||"")}</div></td><td>${esc(c.authType)}</td><td>${c.priority??"—"}</td><td>${c.isActive?pill(true,"active"):pill(false,"off")}</td>
+      <td><div class="row"><button class="btn small" data-test="${esc(c.id)}">Test</button><button class="btn small" data-edit="${esc(c.id)}">Edit</button><button class="btn small danger" data-del="${esc(c.id)}">Delete</button></div></td></tr>`).join("")}
+      </tbody></table></div>`:`<div class="empty">No connections yet. Click “+ Connection” on any provider — free providers need no key.</div>`}`
+      :emptyState("No providers match your search.");
+    $$("#provBody [data-add]").forEach(b=>b.onclick=()=>openConnModal(b.dataset.add));
+    $$("#provBody [data-filter]").forEach(b=>b.onclick=()=>{const row=$(`tr[data-conn="${CSS.escape(b.dataset.filter)}"]`);row?.scrollIntoView({behavior:"smooth",block:"center"});row&&(row.style.outline="2px solid var(--brand)");});
+    $$("#provBody [data-test]").forEach(b=>b.onclick=async()=>{b.disabled=true;const tr=await api(`/api/providers/${b.dataset.test}/test`,{method:"POST",body:"{}"});b.disabled=false;toast(tr.data?.message?`Test: ${tr.data.success?"OK":"failed"} — ${tr.data.message}`:"test done",tr.data?.success?"ok":"err");});
+    $$("#provBody [data-edit]").forEach(b=>b.onclick=()=>openConnModal(null,conns.find(c=>c.id===b.dataset.edit)));
+    $$("#provBody [data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this connection?"))return;const dr=await api(`/api/providers/${b.dataset.del}`,{method:"DELETE"});toast(dr.ok?"Deleted":"Delete failed",dr.ok?"ok":"err");if(dr.ok)pageProviders();});
+  };
+  renderList("");
+  $("#provSearch").oninput=e=>renderList(e.target.value);
+  $("#addConn").onclick=()=>openConnModal(null);
+  function openConnModal(presetAlias,existing){
+    const aliases=all.map(p=>p.alias);
+    modal(existing?"Edit connection":"Add connection",`
+      <label>Provider alias</label><select name="provider" ${existing?"disabled":""}>${aliases.map(a=>`<option ${a===(existing?.provider||presetAlias)?"selected":""}>${esc(a)}</option>`).join("")}</select>
+      <label>Display name</label><input name="name" value="${esc(existing?.name||"")}">
+      <label>Email (OAuth)</label><input name="email" value="${esc(existing?.email||"")}">
+      <label>Auth type</label><select name="authType">${["apikey","oauth","cookie","free"].map(x=>`<option ${x===(existing?.authType||"apikey")?"selected":""}>${x}</option>`).join("")}</select>
+      <label>Priority (lower = tried first)</label><input name="priority" type="number" value="${existing?.priority??""}" placeholder="0">
+      <label>API key</label><input name="apiKey" type="password" autocomplete="off" placeholder="${existing?"leave blank to keep":"sk-…"}">
+      <label>Access token (OAuth)</label><input name="accessToken" type="password" autocomplete="off" placeholder="${existing?"leave blank to keep":"oauth access token"}">
+      <label>Refresh token</label><input name="refreshToken" type="password" autocomplete="off">
+      <label>Base URL override</label><input name="baseUrl" value="${esc(existing?.data?.baseUrl||"")}" placeholder="https://api.example.com/v1">
+      ${existing?`<label class="row"><input type="checkbox" name="isActive" style="width:auto" ${existing.isActive?"checked":""}> Active</label>`:""}
+    `,async fd=>{
+      const data={...(existing?.data||{})};
+      const put=(k,v)=>{if(v)data[k]=v;};
+      put("apiKey",formVal(fd,"apiKey"));put("accessToken",formVal(fd,"accessToken"));put("refreshToken",formVal(fd,"refreshToken"));put("baseUrl",formVal(fd,"baseUrl"));
+      const body={provider:formVal(fd,"provider"),authType:formVal(fd,"authType"),name:formVal(fd,"name")||undefined,email:formVal(fd,"email")||undefined,priority:formVal(fd,"priority")?parseInt(formVal(fd,"priority"),10):undefined,data};
+      if(existing){body.isActive=fd.get("isActive")!=null;}
+      const r=existing?await api(`/api/providers/${existing.id}`,{method:"PATCH",body:JSON.stringify(body)}):await api("/api/providers",{method:"POST",body:JSON.stringify(body)});
+      if(!r.ok)throw new Error(r.data?.error||"save failed");
+      toast("Connection saved","ok");pageProviders();
+    },existing?"Save":"Add connection");
+  }
+}
+async function pageCombos(){
+  shell(`<h1>${esc(t("combos"))}</h1><p class="sub">A combo is a fallback chain. Clients use the combo name as the model id.</p>
+  <div class="row"><button class="btn primary" id="addCombo">+ New combo</button><button class="btn" id="presetsBtn">Presets</button></div>
+  <div id="comboBody" style="margin-top:1rem">${skeleton(4)}</div>`,"combos");
+  const r=await api("/api/combos");const combos=r.data?.combos||[];
+  $("#comboBody").innerHTML=combos.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${combos.map(c=>`
+    <div class="card"><div class="row"><strong class="mono">${esc(c.name)}</strong><span class="spacer"></span><button class="btn small ghost" data-edit="${esc(c.id)}">Edit</button><button class="btn small danger ghost" data-del="${esc(c.id)}">Delete</button></div>
+    <div class="small" style="margin-top:.5rem">${(c.models||[]).map((m,i)=>`<span class="pill ${i===0?"brand":""}">${esc(m)}</span>`).join(" → ")||'<span class="muted">no models</span>'}</div></div>`).join("")}</div>`
+    :emptyState("No combos yet. Create one like my-model-free chaining several alias/model entries.");
+  const open=(existing)=>{
+    const cur=existing?existing.models.join("\n"):"";
+    modal(existing?"Edit combo":"New combo",`
+      <label>Name (used as model id)</label><input name="name" required value="${esc(existing?.name||"")}" placeholder="my9model-free">
+      <label>Models — one per line, in fallback order (combo names allowed)</label><textarea name="models" rows="6" required placeholder="kr/claude-sonnet-4.5&#10;oc/deepseek-v4-flash">${esc(cur)}</textarea>
+      <label>Kind (optional)</label><input name="kind" value="${esc(existing?.kind||"")}">
+    `,async fd=>{
+      const models=formVal(fd,"models").split("\n").map(s=>s.trim()).filter(Boolean);
+      if(!models.length)throw new Error("at least one model is required");
+      const body={name:formVal(fd,"name"),models,kind:formVal(fd,"kind")||undefined};
+      const rr=existing?await api(`/api/combos/${existing.id}`,{method:"PATCH",body:JSON.stringify(body)}):await api("/api/combos",{method:"POST",body:JSON.stringify(body)});
+      if(!rr.ok)throw new Error(rr.data?.error||"save failed");
+      toast("Combo saved","ok");pageCombos();
+    },existing?"Save":"Create");
+  };
+  $("#addCombo").onclick=()=>open(null);
+  $$("#comboBody [data-edit]").forEach(b=>b.onclick=()=>open(combos.find(c=>c.id===b.dataset.edit)));
+  $$("#comboBody [data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete combo?"))return;await api(`/api/combos/${b.dataset.del}`,{method:"DELETE"});pageCombos();});
+  $("#presetsBtn").onclick=async()=>{
+    const pr=await api("/api/combos/presets");const presets=pr.data?.presets||[];
+    modal("Presets",presets.length?presets.map((p,i)=>`<div class="card" style="margin:.6rem 0"><strong>${esc(p.name)}</strong><div class="muted small">${esc(p.description)}</div><div class="small mono">${(p.models||[]).join(" → ")||"no catalog models yet — sync catalog first"}</div><button class="btn small primary" style="margin-top:.5rem" data-preset="${i}" ${p.models?.length?"":"disabled"}>Create combo</button></div>`).join(""):emptyState("No presets available yet."),
+    async()=>{},{});
+    // preset buttons (modal has no real submit use; handle clicks)
+    $$("#modalBg [data-preset]").forEach(b=>b.onclick=async()=>{
+      const p=presets[Number(b.dataset.preset)];
+      const name=p.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+Date.now().toString().slice(-4);
+      const rr=await api("/api/combos",{method:"POST",body:JSON.stringify({name,models:p.models})});
+      if(!rr.ok){toast(rr.data?.error||"preset failed","err");return;}
+      closeModal();toast("Preset combo created: "+name,"ok");pageCombos();
+    });
+    const f=$("#modalForm");if(f){f.onsubmit=e=>{e.preventDefault();closeModal();};}
+  };
+}
+async function pageKeys(){
+  shell(`<h1>${esc(t("keys"))}</h1><p class="sub">Gateway API keys (<span class="mono">/v1</span>). Full key is shown to signed-in admins, as the connect CLI needs it.</p>
+  <div class="row"><button class="btn primary" id="addKey">+ Create key</button></div>
+  <div id="keyBody" style="margin-top:1rem">${skeleton(4)}</div>`,"keys");
+  const load=async()=>{
+    const r=await api("/api/keys");const keys=r.data?.keys||[];
+    $("#keyBody").innerHTML=keys.length?`<div style="overflow:auto"><table><thead><tr><th>Name</th><th>Key</th><th>Active</th><th>Requests</th><th>RPM/TPM</th><th>Quota</th><th>Expires</th><th></th></tr></thead><tbody>
+    ${keys.map(k=>`<tr><td>${esc(k.name||"—")}</td><td class="mono">${esc(k.keyDisplay||"")}<button class="btn small ghost" data-copy="${esc(k.key||"")}" title="Copy full key">⧉</button></td><td>${k.isActive?pill(true,"on"):pill(false,"off")}</td><td>${fmtN(k.usedCount)}<div class="muted small">req ${fmtN(k.usedRequests)}</div></td><td>${k.rateLimitRPM||0} / ${k.rateLimitTPM||0}</td><td>${k.tokenQuota?fmtN(k.tokenQuota):"∞"}</td><td class="small">${esc(k.expiresAt||"never")}</td>
+    <td><div class="row"><button class="btn small" data-edit="${esc(k.id)}">Limits</button><button class="btn small danger ghost" data-del="${esc(k.id)}">Delete</button></div></td></tr>`).join("")}
+    </tbody></table></div>`:emptyState("No API keys yet — create one to call the gateway.");
+    $$("#keyBody [data-copy]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast("Key copied","ok");}catch{toast("Copy failed","err");}});
+    $$("#keyBody [data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this key? Clients using it will be rejected."))return;await api(`/api/keys/${b.dataset.del}`,{method:"DELETE"});load();});
+    $$("#keyBody [data-edit]").forEach(b=>b.onclick=()=>{
+      const k=keys.find(x=>x.id===b.dataset.edit);
+      modal("Key limits — "+(k.name||""),`
+        <label class="row"><input type="checkbox" name="isActive" style="width:auto" ${k.isActive?"checked":""}> Active</label>
+        <label>Rate limit RPM (0 = unlimited)</label><input name="rateLimitRPM" type="number" value="${k.rateLimitRPM||0}">
+        <label>Rate limit TPM (0 = unlimited)</label><input name="rateLimitTPM" type="number" value="${k.rateLimitTPM||0}">
+        <label>Concurrency (0 = unlimited)</label><input name="rateLimitConcurrency" type="number" value="${k.rateLimitConcurrency||0}">
+        <label>Token quota lifetime (0 = unlimited)</label><input name="tokenQuota" type="number" value="${k.tokenQuota||0}">
+        <label>Request limit (0 = unlimited)</label><input name="requestLimit" type="number" value="${k.requestLimit||0}">
+        <label>Daily cost limit USD (0 = unlimited)</label><input name="dailyCostLimit" type="number" step="0.01" value="${k.dailyCostLimit||0}">
+        <label>Expires at (ISO, blank = never)</label><input name="expiresAt" value="${esc(k.expiresAt||"")}">
+        <label>Hidden models (comma separated)</label><input name="hiddenModels" value="${esc((k.hiddenModels||[]).join(","))}">
+        <label>Allowed models — restrict (comma separated; leave empty for all). Check restrict first:</label>
+        <label class="row"><input type="checkbox" name="accessRestricted" style="width:auto" ${k.accessRestricted?"checked":""}> Restrict to allowed models</label>
+        <input name="accessAllow" value="${esc((k.accessAllow||[]).join(","))}">
+        <label>IP whitelist (comma separated)</label><input name="ipWhitelist" value="${esc((k.ipWhitelist||[]).join(","))}">
+      `,async fd=>{
+        const body={isActive:fd.get("isActive")!=null,rateLimitRPM:formInt(fd,"rateLimitRPM"),rateLimitTPM:formInt(fd,"rateLimitTPM"),rateLimitConcurrency:formInt(fd,"rateLimitConcurrency"),tokenQuota:formInt(fd,"tokenQuota"),requestLimit:formInt(fd,"requestLimit"),dailyCostLimit:formNum(fd,"dailyCostLimit"),expiresAt:formVal(fd,"expiresAt"),hiddenModels:formVal(fd,"hiddenModels").split(",").map(s=>s.trim()).filter(Boolean),accessRestricted:fd.get("accessRestricted")!=null,accessAllow:formVal(fd,"accessAllow").split(",").map(s=>s.trim()).filter(Boolean),ipWhitelist:formVal(fd,"ipWhitelist").split(",").map(s=>s.trim()).filter(Boolean)};
+        const rr=await api(`/api/keys/${k.id}`,{method:"PATCH",body:JSON.stringify(body)});
+        if(!rr.ok)throw new Error(rr.data?.error||"save failed");
+        toast("Key updated","ok");load();
+      },"Save limits");
+    });
+  };
+  await load();
+  $("#addKey").onclick=()=>{
+    modal("Create API key",`<label>Name</label><input name="name" value="Default Key">`,async fd=>{
+      const rr=await api("/api/keys",{method:"POST",body:JSON.stringify({name:formVal(fd,"name")})});
+      if(!rr.ok)throw new Error(rr.data?.error||"create failed");
+      await load();
+      modal("API key created — copy it now",`<p class="muted small">This full key is also visible to admins in the keys list (legacy connect flow).</p><input readonly value="${esc(rr.data.key||"")}" onclick="this.select()">`,async()=>{try{await navigator.clipboard.writeText(rr.data.key||"");toast("Copied","ok");}catch{}},"Copy key");
+    },"Create key");
+  };
+}
+async function pageModels(){
+  shell(`<h1>${esc(t("models"))}</h1><p class="sub">Catalog from models.dev plus your combos & custom models. Use <span class="mono">alias/model</span> in clients.</p>
+  <div class="row"><input id="modelSearch" placeholder="Search models…" style="max-width:300px"><select id="modelProvider" style="max-width:220px;width:auto"></select><button class="btn" id="syncBtn">⟳ Sync catalog</button><span class="spacer"></span><button class="btn" id="customBtn">+ Custom model</button></div>
+  <div id="modelBody" style="margin-top:1rem">${skeleton(8)}</div>`,"models");
+  let all=[];
+  const load=async()=>{
+    const r=await api("/api/models");all=r.data?.models||[];
+    const provs=[...new Set(all.map(m=>m.provider))].sort();
+    $("#modelProvider").innerHTML=`<option value="">All providers</option>`+provs.map(p=>`<option>${esc(p)}</option>`).join("");
+    render();
+  };
+  const render=()=>{
+    const q=($("#modelSearch").value||"").toLowerCase(),pv=$("#modelProvider").value;
+    const list=all.filter(m=>(!pv||m.provider===pv)&&(!q||m.fullId.toLowerCase().includes(q))).slice(0,300);
+    $("#modelBody").innerHTML=list.length?`<div style="overflow:auto;max-height:62vh"><table><thead><tr><th>Model</th><th>Provider</th><th>Caps</th><th>Price /1M in·out</th><th></th></tr></thead><tbody>
+    ${list.map(m=>`<tr><td class="mono small">${esc(m.fullId)}</td><td>${esc(m.provider)}${m.combo?' <span class="pill brand">combo</span>':""}${m.custom?' <span class="pill">custom</span>':""}</td>
+    <td class="small">${m.vision?"👁 ":""}${m.pdf?"📄 ":""}${m.audioInput?"🎧":""}</td>
+    <td class="small">${m.price?.input!=null?`${m.price.input} · ${m.price.output}`:"—"}</td>
+    <td><div class="row"><button class="btn small" data-test="${esc(m.fullId)}">Test</button>${m.disabled?`<span class="pill warn">disabled</span>`:`<button class="btn small ghost" data-disable="${esc(m.provider)}|${esc(m.id)}">Disable</button>`}</div></td></tr>`).join("")}
+    </tbody></table></div><p class="muted small">Showing ${list.length} of ${all.length}. Narrow with search/provider.</p>`
+    :emptyState("No models for this filter. Sync the catalog or connect a provider.");
+    $$("#modelBody [data-test]").forEach(b=>b.onclick=async()=>{b.textContent="Testing…";const tr=await api("/api/models/test",{method:"POST",body:JSON.stringify({model:b.dataset.test})});b.textContent="Test";toast(tr.data?.ok?`OK in ${tr.data.latencyMs}ms — “${(tr.data.preview||"").slice(0,60)}”`:`Failed: ${tr.data?.error||tr.data?.status||"error"}`,tr.data?.ok?"ok":"err");});
+    $$("#modelBody [data-disable]").forEach(b=>b.onclick=async()=>{const [p,m]=b.dataset.disable.split("|");await api("/api/models/disabled",{method:"POST",body:JSON.stringify({provider:p,modelId:m,disabled:true})});toast("Model disabled","ok");load();});
+  };
+  $("#modelSearch").oninput=render;$("#modelProvider").onchange=render;
+  $("#syncBtn").onclick=async e=>{e.target.disabled=true;e.target.textContent="Syncing…";const r=await api("/api/models/catalog-sync",{method:"POST",body:"{}"});e.target.disabled=false;e.target.textContent="⟳ Sync catalog";toast(r.ok?r.data?.message||"Catalog synced":(r.data?.error||"sync failed"),r.ok?"ok":"err");if(r.ok)load();};
+  $("#customBtn").onclick=()=>modal("Add custom model",`<label>Provider alias</label><input name="providerAlias" required placeholder="myapi"><label>Model id</label><input name="id" required placeholder="my-model"><label>Type</label><select name="type"><option>llm</option><option>embedding</option><option>image</option></select>`,async fd=>{
+    const r=await api("/api/models/custom",{method:"POST",body:JSON.stringify({providerAlias:formVal(fd,"providerAlias"),id:formVal(fd,"id"),type:formVal(fd,"type")})});
+    if(!r.ok)throw new Error(r.data?.error||"failed");toast("Custom model added","ok");load();
+  },"Add model");
+  await load();
+}
+async function pageUsage(){
+  shell(`<h1>${esc(t("usage"))}</h1><p class="sub">Requests, tokens and estimated cost recorded by the gateway.</p><div id="usageBody">${skeleton(6)}</div>`,"usage");
+  let page=1,limit=25,total=0;
+  const load=async()=>{
+    const [st,hist]=await Promise.all([api("/api/usage/stats",{silent:true}),api(`/api/usage/history?page=${page}&limit=${limit}`,{silent:true})]);
+    const s=st.data?.stats||{};total=hist.data?.total||0;
+    const rows=hist.data?.history||hist.data?.data||[];
+    $("#usageBody").innerHTML=`
+     <div class="grid cards">
+       <div class="card"><div class="lbl">Total requests</div><div class="num">${fmtN(s.totalRequests)}</div></div>
+       <div class="card"><div class="lbl">Tokens</div><div class="num">${fmtN(s.totalTokens)}</div></div>
+       <div class="card"><div class="lbl">Est. cost</div><div class="num">${fmt$(s.totalCostUsd)}</div></div>
+       <div class="card"><div class="lbl">Success</div><div class="num">${s.successRate??0}%</div></div>
+     </div>
+     ${rows.length?`<div style="overflow:auto;margin-top:1rem"><table><thead><tr><th>Time</th><th>Provider</th><th>Model</th><th>Endpoint</th><th>Tokens</th><th>Cost</th><th>Status</th></tr></thead><tbody>
+     ${rows.map(r=>`<tr><td class="small">${esc(r.timestamp||"")}</td><td>${esc(r.provider||"—")}</td><td class="mono small">${esc(r.model||"")}</td><td class="mono small">${esc(r.endpoint||"")}</td><td>${fmtN((r.promptTokens||0)+(r.completionTokens||0))}</td><td>${fmt$(r.cost)}</td><td>${r.status==="ok"?pill(true,"ok"):pill(false,r.status||"err")}</td></tr>`).join("")}
+     </tbody></table></div>
+     <div class="row" style="margin-top:.8rem"><button class="btn small" id="prevPage" ${page<=1?"disabled":""}>← Prev</button><span class="muted small">Page ${page} · ${fmtN(total)} rows</span><button class="btn small" id="nextPage" ${page*limit>=total?"disabled":""}>Next →</button></div>`
+     :emptyState("No requests recorded yet.")}`;
+    $("#prevPage")?.addEventListener("click",()=>{page--;load();});
+    $("#nextPage")?.addEventListener("click",()=>{page++;load();});
+  };
+  await load();
+  const es=new EventSource("/api/usage/stream");
+  es.onmessage=()=>{load();};
+  window._esCleanup=()=>es.close();
+}
+async function pageQuota(){
+  shell(`<h1>${esc(t("quota"))}</h1><p class="sub">Free-tier budgets tracked by the router. Exhausted providers are skipped during combo fallback.</p><div id="quotaBody">${skeleton(5)}</div>`,"quota");
+  const r=await api("/api/quota/free-tier",{silent:true});
+  const rows=r.data?.budgets||r.data?.data||[];
+  $("#quotaBody").innerHTML=rows.length?`<div style="overflow:auto"><table><thead><tr><th>Provider</th><th>Used / Quota</th><th>Progress</th><th>Reset day</th><th>Status</th></tr></thead><tbody>
+  ${rows.map(b=>{const pct=b.monthlyQuota?Math.min(100,Math.round(b.usedThisPeriod/b.monthlyQuota*100)):0;return `<tr><td class="mono">${esc(b.provider)}</td><td>${fmtN(b.usedThisPeriod)} / ${b.monthlyQuota?fmtN(b.monthlyQuota):"∞"}</td><td style="min-width:160px"><div class="progress"><div style="width:${pct}%"></div></div></td><td>${b.resetDay}</td><td>${b.exhausted?pill(false,"exhausted"):pill(true,"ok")}</td></tr>`}).join("")}
+  </tbody></table></div>`:emptyState("No free-tier budgets tracked yet.");
+}
+async function pageProxyPools(){
+  shell(`<h1>${esc(t("proxy"))}</h1><p class="sub">Outbound proxy endpoints for provider connections (set <span class="mono">proxyUrl</span> on a connection to use one).</p>
+  <div class="row"><button class="btn primary" id="addProxy">+ Add proxy</button></div><div id="proxyBody" style="margin-top:1rem">${skeleton(4)}</div>`,"proxy-pools");
+  const load=async()=>{
+    const r=await api("/api/proxy-pools");const rows=r.data?.proxyPools||[];
+    $("#proxyBody").innerHTML=rows.length?`<div style="overflow:auto"><table><thead><tr><th>Proxy</th><th>Active</th><th>Test status</th><th></th></tr></thead><tbody>
+    ${rows.map(p=>`<tr><td class="mono small">${esc(p.data?.url||p.data?.proxy||p.data?.address||JSON.stringify(p.data))}</td><td>${p.isActive?pill(true,"on"):pill(false,"off")}</td><td class="small">${esc(p.testStatus||"unknown")}</td>
+    <td><div class="row"><button class="btn small" data-test="${esc(p.id)}">Test</button><button class="btn small danger ghost" data-del="${esc(p.id)}">Delete</button></div></td></tr>`).join("")}
+    </tbody></table></div>`:emptyState("No proxy pools yet.");
+    $$("#proxyBody [data-test]").forEach(b=>b.onclick=async()=>{b.disabled=true;const tr=await api(`/api/proxy-pools/${b.dataset.test}/test`,{method:"POST",body:"{}"});b.disabled=false;toast(tr.data?.success?`Proxy OK (${tr.data.latencyMs}ms)`:`Proxy failed: ${tr.data?.message||tr.data?.error||""}`,tr.data?.success?"ok":"err");load();});
+    $$("#proxyBody [data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete proxy?"))return;await api(`/api/proxy-pools/${b.dataset.del}`,{method:"DELETE"});load();});
+  };
+  await load();
+  $("#addProxy").onclick=()=>modal("Add proxy pool",`<label>Proxy URL</label><input name="url" required placeholder="http://user:pass@host:8080 or socks5://host:1080"><label>Label (optional)</label><input name="label">`,async fd=>{
+    const r=await api("/api/proxy-pools",{method:"POST",body:JSON.stringify({data:{url:formVal(fd,"url"),label:formVal(fd,"label")}})});
+    if(!r.ok)throw new Error(r.data?.error||"failed");toast("Proxy added","ok");load();
+  },"Add proxy");
+}
+async function pageCliTools(){
+  shell(`<h1>${esc(t("cli"))}</h1><p class="sub">Point local AI CLIs at this gateway. Model choices are stored server-side; applying writes the tool's real config file (with one-time <span class="mono">.bak-9router</span> backup).</p>
+  <div id="cliBody">${skeleton(6)}</div>`,"cli-tools");
+  const r=await api("/api/cli-tools/all-statuses");
+  const tools=r.data?.tools||{};
+  const names={claude:"Claude Code",codex:"Codex CLI",opencode:"OpenCode",droid:"Factory Droid",crush:"Crush",kilo:"Kilo Code",cline:"Cline",pi:"Pi",omp:"Oh My Pi"};
+  $("#cliBody").innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${Object.entries(names).map(([id,name])=>{
+    const info=tools[id]||{};const st=info.status||{};
+    return `<div class="card"><div class="row"><strong>${esc(name)}</strong><span class="spacer"></span>${st.configured?pill(true,"configured"):pill(false,"not configured")}</div>
+    <div class="muted small mono">${esc((st.files||[]).join(", "))}</div>
+    <div class="small" style="margin-top:.4rem">${st.baseUrl?`Base: <span class="mono">${esc(st.baseUrl)}</span><br>`:""}${st.apiKey?`Key: <span class="mono">${esc(st.apiKey)}</span><br>`:""}${Object.entries(st.models||{}).map(([k,v])=>`${esc(k)}: <span class="mono">${esc(v)}</span>`).join("<br>")}</div>
+    <label>Model for this tool</label><input id="m-${id}" value="${esc(info.serverModel||"")}" placeholder="alias/model">
+    <div class="row" style="margin-top:.7rem"><button class="btn small primary" data-apply="${id}">Quick setup</button><button class="btn small" data-save="${id}">Save only</button></div></div>`;
+  }).join("")}</div>`;
+  $$("#cliBody [data-apply]").forEach(b=>b.onclick=async()=>{
+    const tool=b.dataset.apply;const model=$("#m-"+CSS.escape(tool)).value.trim();
+    const r=await api(`/api/cli-tools/${tool}-settings`,{method:"POST",body:JSON.stringify({model:model||undefined,applyLocal:true})});
+    toast(r.data?.apply?.applied?`${names[tool]} configured`:`Saved. Apply result: ${r.data?.apply?.error||"see server"}`,r.data?.apply?.applied?"ok":"err");
+    setTimeout(pageCliTools,400);
+  });
+  $$("#cliBody [data-save]").forEach(b=>b.onclick=async()=>{
+    const tool=b.dataset.save;const model=$("#m-"+CSS.escape(tool)).value.trim();
+    const r=await api(`/api/cli-tools/${tool}-settings`,{method:"POST",body:JSON.stringify({model:model||undefined,applyLocal:false})});
+    toast(r.ok?"Model saved server-side":"Save failed",r.ok?"ok":"err");
+  });
+}
+async function pageEndpoint(){
+  shell(`<h1>${esc(t("endpoint"))}</h1><p class="sub">Client endpoint and public tunnel exposure.</p><div id="epBody">${skeleton(4)}</div>`,"endpoint");
+  const [tun,sett]=await Promise.all([api("/api/tunnel/status",{silent:true}),api("/api/settings",{silent:true})]);
+  const ts=await api("/api/tunnel/tailscale-check",{silent:true});
+  $("#epBody").innerHTML=`
+   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <div class="card"><h2 style="margin-top:0">Local endpoint</h2><p class="mono">${esc(location.origin)}/v1</p>
+      <label>Pick an API key for clients</label><select id="epKey"></select>
+      <div class="row" style="margin-top:.8rem"><button class="btn small" id="copyEp">Copy base URL</button><button class="btn small" id="copyKey">Copy key</button></div>
+      <pre class="mono small" style="background:var(--panel2);padding:.8rem;border-radius:10px;overflow:auto">OPENAI_BASE_URL=${esc(location.origin)}/v1
+OPENAI_API_KEY=sk-…</pre></div>
+    <div class="card"><h2 style="margin-top:0">Cloudflare Tunnel</h2>
+      <p>${tun.data?.running?pill(true,"running"):pill(false,"stopped")} <span class="mono small">${esc(tun.data?.url||"no public URL yet")}</span></p>
+      <p class="muted small">Binary: ${tun.data?.binaryFound?"found":"not found (install cloudflared or place it in &lt;DATA_DIR&gt;/bin)"}</p>
+      <div class="row"><button class="btn small primary" id="tunOn">Enable tunnel</button><button class="btn small danger" id="tunOff">Disable</button></div></div>
+    <div class="card"><h2 style="margin-top:0">Tailscale</h2>
+      <p>${ts.data?.installed?(ts.data.loggedIn?pill(true,"logged in"):pill(false,"not logged in")):pill(false,"not installed")}</p>
+      <p class="mono small">${esc(ts.data?.url||"")}</p>
+      <div class="row"><button class="btn small" id="tsOn">Enable funnel</button><button class="btn small danger" id="tsOff">Disable</button></div>
+      <p class="muted small">Install Tailscale manually from tailscale.com/download — the Rust build never pipes shell installers.</p></div>
+   </div>`;
+  const keysR=await api("/api/keys",{silent:true});const keys=keysR.data?.keys||[];
+  $("#epKey").innerHTML=keys.map(k=>`<option value="${esc(k.key||"")}">${esc(k.name||"key")} — ${esc(k.keyDisplay||"")}</option>`).join("")||`<option value="">(no keys — create one first)</option>`;
+  $("#copyEp").onclick=async()=>{await navigator.clipboard.writeText(location.origin+"/v1");toast("Base URL copied","ok");};
+  $("#copyKey").onclick=async()=>{await navigator.clipboard.writeText($("#epKey").value);toast("Key copied","ok");};
+  $("#tunOn").onclick=async()=>{const r=await api("/api/tunnel/enable",{method:"POST",body:JSON.stringify({provider:"cloudflare"})});toast(r.ok?"Tunnel starting — URL appears in a few seconds":(r.data?.error||"failed"),r.ok?"ok":"err");setTimeout(pageEndpoint,3500);};
+  $("#tunOff").onclick=async()=>{await api("/api/tunnel/disable",{method:"POST",body:"{}"});toast("Tunnel disabled","ok");pageEndpoint();};
+  $("#tsOn").onclick=async()=>{const r=await api("/api/tunnel/tailscale-enable",{method:"POST",body:"{}"});toast(r.ok?"Tailscale funnel enabled":"Failed: "+(r.data?.error||""),r.ok?"ok":"err");pageEndpoint();};
+  $("#tsOff").onclick=async()=>{await api("/api/tunnel/tailscale-disable",{method:"POST",body:"{}"});toast("Tailscale exposure disabled","ok");pageEndpoint();};
+}
+async function pageTokenSaver(){
+  shell(`<h1>${esc(t("saver"))}</h1><p class="sub">RTK compresses tool-result payloads (git diffs, build logs, long outputs) before they reach upstream models.</p><div id="saverBody">${skeleton(4)}</div>`,"token-saver");
+  const [sett,stats]=await Promise.all([api("/api/settings",{silent:true}),api("/api/token-saver/stats",{silent:true})]);
+  const s=stats.data?.stats||{};
+  $("#saverBody").innerHTML=`
+   <div class="grid cards">
+     <div class="card"><div class="lbl">Tokens saved (est.)</div><div class="num">${fmtN(s.tokensSaved)}</div></div>
+     <div class="card"><div class="lbl">Requests compressed</div><div class="num">${fmtN(s.requests)}</div></div>
+     <div class="card"><div class="lbl">Avg duration</div><div class="num">${(s.avgDurationMs||0).toFixed(1)}<span class="small"> ms</span></div></div>
+   </div>
+   <div class="card" style="margin-top:1rem">
+     ${switchHTML("rtkToggle",!!sett.data?.rtkEnabled,"RTK token saver enabled")}
+     ${switchHTML("cacheToggle",!!sett.data?.semanticCacheEnabled,"Semantic (exact-match) response cache")}
+     <p class="muted small">Cache: identical non-streaming requests are served from SQLite without calling upstream (toggle in Settings shows as <span class="mono">semanticCacheEnabled</span>).</p>
+     <button class="btn primary" id="saverSave">Save</button>
+   </div>`;
+  $("#saverSave").onclick=async()=>{
+    const body={rtkEnabled:$("#rtkToggle").checked,semanticCacheEnabled:$("#cacheToggle").checked};
+    const r=await api("/api/settings",{method:"PATCH",body:JSON.stringify(body)});
+    toast(r.ok?"Settings saved":"Save failed",r.ok?"ok":"err");
+  };
+}
+async function pageTranslator(){
+  shell(`<h1>${esc(t("translator"))}</h1><p class="sub">Translate text or chat through your gateway models.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+   <div class="card"><h2 style="margin-top:0">Translate</h2>
+     <div class="row"><select id="trFrom" style="width:auto"><option value="auto">Auto</option><option value="en">English</option><option value="id">Indonesian</option><option value="ja">Japanese</option><option value="zh">Chinese</option></select><span>→</span><select id="trTo" style="width:auto"><option value="en">English</option><option value="id">Indonesian</option><option value="ja">Japanese</option><option value="zh">Chinese</option></select></div>
+     <textarea id="trText" rows="6" placeholder="Text to translate…"></textarea>
+     <button class="btn primary" id="trBtn" style="margin-top:.7rem">Translate</button>
+     <textarea id="trOut" rows="6" readonly placeholder="Translation appears here"></textarea></div>
+   <div class="card"><h2 style="margin-top:0">Chat via gateway</h2>
+     <label>Model</label><input id="chatModel" placeholder="alias/model or combo name">
+     <textarea id="chatPrompt" rows="4" placeholder="Message…"></textarea>
+     <button class="btn primary" id="chatBtn" style="margin-top:.7rem">Send</button>
+     <div id="chatOut" class="small" style="margin-top:.7rem;white-space:pre-wrap"></div></div>
+  </div>`,"translator");
+  $("#trBtn").onclick=async()=>{
+    const text=$("#trText").value.trim();if(!text)return;
+    $("#trBtn").disabled=true;
+    const r=await api("/api/translator/translate",{method:"POST",body:JSON.stringify({text,from:$("#trFrom").value,to:$("#trTo").value})});
+    $("#trBtn").disabled=false;
+    $("#trOut").value=r.data?.translation||r.data?.error||"(failed)";
+  };
+  $("#chatBtn").onclick=async()=>{
+    const prompt=$("#chatPrompt").value.trim();if(!prompt)return;
+    $("#chatOut").textContent="Sending…";
+    const r=await api("/api/translator/send",{method:"POST",body:JSON.stringify({model:$("#chatModel").value||undefined,messages:[{role:"user",content:prompt}]})});
+    const resp=r.data?.response;
+    $("#chatOut").textContent=resp?.choices?.[0]?.message?.content||JSON.stringify(r.data,null,2);
+  };
+}
+async function pageBasicChat(){
+  shell(`<h1>${esc(t("chat"))}</h1><p class="sub">Minimal streaming chat against <span class="mono">/v1/chat/completions</span> (uses your stored key).</p>
+  <div class="card">
+    <div class="row"><select id="bcModel" style="max-width:340px;width:auto"></select><span class="spacer"></span><button class="btn small ghost" id="bcClear">Clear</button></div>
+    <div class="chat" id="bcChat" style="margin-top:.8rem"></div>
+    <form id="bcForm" class="row" style="margin-top:.8rem"><input id="bcInput" placeholder="Message…" autocomplete="off" style="flex:1"><button class="btn primary" type="submit">Send</button></form>
+  </div>`,"basic-chat");
+  const messages=[];
+  const keysR=await api("/api/keys",{silent:true});const firstKey=(keysR.data?.keys||[]).find(k=>k.isActive)?.key||"";
+  const mr=await api("/api/models",{silent:true});const models=(mr.data?.models||[]);
+  $("#bcModel").innerHTML=models.slice(0,200).map(m=>`<option value="${esc(m.fullId)}">${esc(m.fullId)}</option>`).join("")||`<option value="">no models</option>`;
+  $("#bcClear").onclick=()=>{$("#bcChat").innerHTML="";messages.length=0;};
+  $("#bcForm").onsubmit=async e=>{
+    e.preventDefault();
+    const text=$("#bcInput").value.trim();if(!text)return;
+    $("#bcInput").value="";
+    const box=$("#bcChat");
+    box.insertAdjacentHTML("beforeend",`<div class="bubble user">${esc(text)}</div>`);
+    messages.push({role:"user",content:text});
+    const bubble=document.createElement("div");bubble.className="bubble assistant";bubble.textContent="…";box.appendChild(bubble);
+    box.scrollTop=box.scrollHeight;
+    try{
+      const res=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+firstKey},body:JSON.stringify({model:$("#bcModel").value,messages,stream:true})});
+      if(!res.ok||!res.body){bubble.textContent="Error: "+res.status+" "+(await res.text().catch(()=>""));return;}
+      const reader=res.body.getReader();const dec=new TextDecoder();let buf="",full="";
+      bubble.textContent="";
+      while(true){
+        const {done,value}=await reader.read();if(done)break;
+        buf+=dec.decode(value,{stream:true});
+        let idx;
+        while((idx=buf.indexOf("\n\n"))>=0){
+          const block=buf.slice(0,idx);buf=buf.slice(idx+2);
+          for(const line of block.split("\n")){
+            if(!line.startsWith("data:"))continue;
+            const data=line.slice(5).trim();if(data==="[DONE]")continue;
+            try{const j=JSON.parse(data);const delta=j.choices?.[0]?.delta?.content||"";full+=delta;bubble.textContent=full;}catch{}
+          }
+        }
+        box.scrollTop=box.scrollHeight;
+      }
+      messages.push({role:"assistant",content:full});
+    }catch(err){bubble.textContent="Network error: "+err.message;}
+  };
+}
+async function pageConsole(){
+  shell(`<h1>${esc(t("console"))}</h1><p class="sub">Live gateway events (usage + translator console). <button class="btn small ghost" id="clearLog">Clear view</button></p>
+  <div class="logbox" id="logBox" aria-live="polite">connecting…\n</div>`,"console-log");
+  const box=$("#logBox");
+  const initial=await api("/api/translator/console-logs",{silent:true});
+  box.textContent=(initial.data?.logs||[]).join("\n")+"\n";
+  const es=new EventSource("/api/translator/console-logs/stream");
+  es.onmessage=e=>{box.textContent+=e.data+"\n";box.scrollTop=box.scrollHeight;if(box.textContent.length>60000)box.textContent=box.textContent.slice(-40000);};
+  window._esCleanup=()=>es.close();
+  $("#clearLog").onclick=()=>{box.textContent="";};
+}
+async function pageMitm(){
+  shell(`<h1>${esc(t("mitm"))}</h1><p class="sub">Intercept hardcoded AI-tool endpoints (Antigravity, Copilot, Kiro) via a local CA + hosts entries. Requires the server process to be able to write <span class="mono">/etc/hosts</span> (root or sudo).</p>
+  <div id="mitmBody">${skeleton(4)}</div>`,"mitm");
+  const load=async()=>{
+    const r=await api("/api/mitm/status",{silent:true});const d=r.data||{};
+    $("#mitmBody").innerHTML=`
+     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <div class="card"><h2 style="margin-top:0">Proxy</h2>
+        <p>${d.running?pill(true,"running"):pill(false,"stopped")} · port <span class="mono">${esc(d.port)}</span></p>
+        <p class="small muted">CA cert: <span class="mono">${esc(d.caCertPath||"")}</span><br>Install it into your OS/browser trust store so tools accept intercepted TLS.</p>
+        <label>Sudo password (only used once to edit hosts; currently only needed when the server is not root)</label>
+        <input type="password" id="mitmSudo" autocomplete="off">
+        <label>Listen port</label><input id="mitmPort" type="number" value="${d.port||443}">
+        <div class="row" style="margin-top:.8rem"><button class="btn primary" id="mitmOn">Enable MITM</button><button class="btn danger" id="mitmOff">Disable</button></div></div>
+      <div class="card"><h2 style="margin-top:0">Hosts coverage</h2>
+        <table><thead><tr><th>Host</th><th>Tool</th><th>In hosts</th></tr></thead><tbody>
+        ${(d.hostsStatus||[]).map(h=>`<tr><td class="mono small">${esc(h.host)}</td><td>${esc(h.tool)}</td><td>${h.present?pill(true,"yes"):pill(false,"no")}</td></tr>`).join("")}
+        </tbody></table>
+        <p class="muted small">Cursor interception returns 501 (same as legacy). Kiro is passed through transparently in this build.</p></div>
+     </div>`;
+    $("#mitmOn").onclick=async()=>{
+      const r=await api("/api/mitm/enable",{method:"POST",body:JSON.stringify({port:parseInt($("#mitmPort").value,10)||443,sudoPassword:$("#mitmSudo").value||undefined})});
+      toast(r.ok?"MITM enabled":"Enable failed: "+(r.data?.error||""),r.ok?"ok":"err");load();
+    };
+    $("#mitmOff").onclick=async()=>{await api("/api/mitm/disable",{method:"POST",body:"{}"});toast("MITM disabled","ok");load();};
+  };
+  await load();
+}
+async function pageProfile(){
+  shell(`<h1>${esc(t("profile"))}</h1><p class="sub">Dashboard account, password and language.</p><div id="profBody">${skeleton(3)}</div>`,"profile");
+  const st=await api("/api/auth/status",{silent:true});
+  $("#profBody").innerHTML=`
+   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <div class="card"><h2 style="margin-top:0">Account</h2>
+      <p>Login method: <strong>${esc(st.data?.loginMethod||"Password")}</strong></p>
+      <p class="muted small">Name: ${esc(st.data?.displayName||"admin")} · Auth mode: ${esc(st.data?.authMode||"password")} · OIDC: ${st.data?.oidcConfigured?"configured":"off"} · SAML: ${st.data?.samlConfigured?"configured":"off"}</p>
+      <label>Current password</label><input type="password" id="curPw" autocomplete="current-password">
+      <label>New password</label><input type="password" id="newPw" autocomplete="new-password">
+      <button class="btn primary" id="changePw" style="margin-top:.8rem">Change password</button>
+      <hr style="border-color:var(--line);margin:1.2rem 0">
+      <button class="btn danger" id="resetPw">Reset password to default (123456)</button>
+      <p class="muted small">Resetting is for local recovery. Change it immediately afterwards.</p></div>
+    <div class="card"><h2 style="margin-top:0">Language</h2>
+      <label>UI language</label><select id="langSel"><option value="en" ${LANG==="en"?"selected":""}>English</option><option value="id" ${LANG==="id"?"selected":""}>Bahasa Indonesia</option></select>
+      <p class="muted small">Full 30-language literal packs from the legacy build are not bundled; the Rust dashboard ships EN/ID and stores your choice server-side via <span class="mono">/api/locale</span>.</p></div>
+   </div>`;
+  $("#changePw").onclick=async()=>{
+    const r=await api("/api/settings",{method:"PATCH",body:JSON.stringify({currentPassword:$("#curPw").value,newPassword:$("#newPw").value})});
+    toast(r.ok?"Password changed":"Change failed: "+(r.data?.error||""),r.ok?"ok":"err");
+  };
+  $("#resetPw").onclick=async()=>{
+    if(!confirm("Reset dashboard password to the default “123456”?"))return;
+    const r=await api("/api/auth/reset-password",{method:"POST",body:"{}"});
+    toast(r.ok?"Password reset to default — sign in again locally":"Reset failed",r.ok?"ok":"err");
+  };
+  $("#langSel").onchange=async e=>{
+    LANG=e.target.value;localStorage.setItem("r9_lang",LANG);
+    await api("/api/locale",{method:"POST",body:JSON.stringify({locale:LANG})});
+    render();
+  };
+}
+async function pageMedia(){
+  shell(`<h1>${esc(t("media"))}</h1><p class="sub">TTS voices from connected media providers. Media generation itself goes through <span class="mono">/v1/audio/*</span>, <span class="mono">/v1/images/*</span>, <span class="mono">/v1/videos/*</span>.</p>
+  <div id="mediaBody">${skeleton(4)}</div>`,"media");
+  const r=await api("/api/media-providers/tts/voices",{silent:true});
+  const providers=r.data?.providers||{};
+  $("#mediaBody").innerHTML=`<div class="grid cards">${Object.entries(providers).map(([name,info])=>`
+    <div class="card"><strong>${esc(name)}</strong><div style="margin-top:.4rem">${info.connected?pill(true,"connected"):pill(false,"not connected")}</div>
+    <button class="btn small" style="margin-top:.6rem" data-voices="${esc(name)}" ${info.connected?"":"disabled"}>List voices</button></div>`).join("")}</div>
+    <div id="voicesOut" style="margin-top:1rem"></div>`;
+  $$("#mediaBody [data-voices]").forEach(b=>b.onclick=async()=>{
+    $("#voicesOut").innerHTML=skeleton(3);
+    const vr=await api(`/api/media-providers/tts/${b.dataset.voices}/voices`,{silent:true});
+    const arr=vr.data?.voices||vr.data?.data?.voices||vr.data;
+    $("#voicesOut").innerHTML=`<div class="card"><h2 style="margin-top:0">${esc(b.dataset.voices)} voices</h2><pre class="mono small" style="white-space:pre-wrap;max-height:340px;overflow:auto">${esc(typeof arr==="string"?arr:JSON.stringify(arr,null,2)?.slice(0,6000))}</pre></div>`;
+  });
+}
+async function pageSkills(){
+  shell(`<h1>${esc(t("skills"))}</h1><p class="sub">Prompt Skills are markdown files in <span class="mono">&lt;DATA_DIR&gt;/skills</span>. Active skills are prepended as system instructions on every gateway request.</p>
+  <div class="row"><button class="btn primary" id="addSkill">+ New skill</button><span class="spacer"></span><span class="muted small" id="activeInfo"></span></div>
+  <div id="skillBody" style="margin-top:1rem">${skeleton(4)}</div>`,"skills");
+  let skills=[],active=[];
+  const load=async()=>{
+    const r=await api("/api/skills");skills=r.data?.skills||[];active=r.data?.activeSkills||[];
+    $("#activeInfo").textContent=active.length?`Active: ${active.join(", ")}`:"No active skills";
+    $("#skillBody").innerHTML=skills.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${skills.map(s=>`
+      <div class="card"><div class="row"><strong>${esc(s.title)}</strong><span class="spacer"></span><span class="pill ${active.includes(s.name)?"ok":""}">${active.includes(s.name)?"active":"inactive"}</span></div>
+      <div class="muted small mono">${esc(s.name)}.md · ${fmtN(s.size)} bytes</div>
+      <div class="row" style="margin-top:.7rem"><button class="btn small" data-edit="${esc(s.name)}">Edit</button><button class="btn small" data-toggle="${esc(s.name)}">${active.includes(s.name)?"Deactivate":"Activate"}</button><button class="btn small danger ghost" data-del="${esc(s.name)}">Delete</button></div></div>`).join("")}</div>`
+      :emptyState("No skills yet — create your first reusable system prompt.");
+    $$("#skillBody [data-edit]").forEach(b=>b.onclick=async()=>{
+      const sr=await api(`/api/skills/${b.dataset.edit}`);const content=sr.data?.content||"";
+      openSkill(b.dataset.edit,content);
+    });
+    $$("#skillBody [data-toggle]").forEach(b=>b.onclick=async()=>{
+      const name=b.dataset.toggle;
+      active=active.includes(name)?active.filter(x=>x!==name):[...active,name];
+      await api("/api/skills/active",{method:"POST",body:JSON.stringify({activeSkills:active})});
+      toast("Skills updated","ok");load();
+    });
+    $$("#skillBody [data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete skill?"))return;await api(`/api/skills/${b.dataset.del}`,{method:"DELETE"});active=active.filter(x=>x!==b.dataset.del);await api("/api/skills/active",{method:"POST",body:JSON.stringify({activeSkills:active})});load();});
+  };
+  const openSkill=(name="",content="")=>{
+    modal(name?"Edit skill":"New skill",`
+      <label>Name (a-z, 0-9, -, _)</label><input name="name" required value="${esc(name)}" ${name?"disabled":""} placeholder="coding-style">
+      <label>Content (markdown — sent verbatim as system instruction)</label><textarea name="content" rows="10" required># ${esc(name||"Skill")}\n${esc(content.replace(/^#[^\n]*\n/,""))}</textarea>
+    `,async fd=>{
+      const r=await api("/api/skills",{method:"POST",body:JSON.stringify({name:formVal(fd,"name")||name,content:formVal(fd,"content")})});
+      if(!r.ok)throw new Error(r.data?.error||"save failed");
+      toast("Skill saved","ok");load();
+    },"Save skill");
+  };
+  $("#addSkill").onclick=()=>openSkill();
+  await load();
+}
+async function pagePxpipe(){
+  shell(`<h1>${esc(t("pxpipe"))}</h1><p class="sub">PxPipe compresses large tool outputs as images before they reach the model. This dashboard manages the local sidecar process.</p>
+  <div id="pxBody">${skeleton(4)}</div>`,"pxpipe");
+  const load=async()=>{
+    const r=await api("/api/pxpipe/status",{silent:true});const d=r.data||{};const stats=d.stats||{};
+    $("#pxBody").innerHTML=`
+     <div class="grid cards">
+       <div class="card"><div class="lbl">Status</div><div style="margin-top:.4rem">${d.running?pill(true,"running"):pill(false,"stopped")}</div><div class="muted small">${esc(d.url||"")}</div></div>
+       <div class="card"><div class="lbl">Tokens before (est.)</div><div class="num">${fmtN(stats.tokensBeforeEst)}</div></div>
+       <div class="card"><div class="lbl">Tokens after (est.)</div><div class="num">${fmtN(stats.tokensAfterEst)}</div></div>
+       <div class="card"><div class="lbl">Saved (est.)</div><div class="num">${fmtN(stats.tokensSavedEst)}</div></div>
+     </div>
+     <div class="row" style="margin-top:1rem"><button class="btn primary" id="pxStart">Start</button><button class="btn" id="pxRestart">Restart</button><button class="btn danger" id="pxStop">Stop</button><button class="btn" id="pxInstall">Install help</button></div>
+     <p class="muted small">The Rust build never auto-installs sidecars. Install pxpipe manually, set <span class="mono">pxpipeCommand</span> in settings to its full command, then Start. Compression of ≥25k-char tool outputs happens inside the sidecar when it is configured as the compression backend.</p>`;
+    $("#pxStart").onclick=async()=>{const r=await api("/api/pxpipe/start",{method:"POST",body:"{}"});toast(r.ok?"Started":"Start failed: "+(r.data?.error||""),r.ok?"ok":"err");load();};
+    $("#pxRestart").onclick=async()=>{const r=await api("/api/pxpipe/restart",{method:"POST",body:"{}"});toast(r.ok?"Restarted":"Restart failed: "+(r.data?.error||""),r.ok?"ok":"err");load();};
+    $("#pxStop").onclick=async()=>{await api("/api/pxpipe/stop",{method:"POST",body:"{}"});toast("Stopped","ok");load();};
+    $("#pxInstall").onclick=async()=>{const r=await api("/api/pxpipe/install",{method:"POST",body:"{}"});toast(r.data?.error||"see message",r.ok?"ok":"err");};
+  };
+  await load();
+}
+async function pagePricing(){
+  shell(`<h1>${esc(t("pricing"))}</h1><p class="sub">Catalog pricing (USD per 1M tokens) used for cost estimates, plus local overrides.</p>
+  <div class="row"><input id="priceSearch" placeholder="Search provider:model…" style="max-width:320px"><button class="btn" id="priceAdd">+ Set override</button></div>
+  <div id="priceBody" style="margin-top:1rem">${skeleton(5)}</div>`,"pricing");
+  let pricing={};
+  const render=()=>{
+    const q=($("#priceSearch").value||"").toLowerCase();
+    const entries=Object.entries(pricing).filter(([k])=>!q||k.toLowerCase().includes(q)).slice(0,300);
+    $("#priceBody").innerHTML=entries.length?`<div style="overflow:auto;max-height:62vh"><table><thead><tr><th>Provider:Model</th><th>Input</th><th>Output</th><th>Reasoning</th><th>Cached</th></tr></thead><tbody>
+    ${entries.map(([k,v])=>`<tr><td class="mono small">${esc(k)}</td><td>${v.input??"—"}</td><td>${v.output??"—"}</td><td>${v.reasoning??"—"}</td><td>${v.cached??"—"}</td></tr>`).join("")}
+    </tbody></table></div><p class="muted small">Showing ${entries.length} priced models.</p>`:emptyState("No pricing data yet — sync the catalog first.");
+  };
+  const r=await api("/api/pricing",{silent:true});pricing=r.data?.pricing||{};
+  render();
+  $("#priceSearch").oninput=render;
+  $("#priceAdd").onclick=()=>modal("Pricing override",`
+    <label>Provider</label><input name="provider" required placeholder="openai">
+    <label>Model</label><input name="model" required placeholder="gpt-5">
+    <label>Input USD /1M</label><input name="input" type="number" step="0.001" value="0">
+    <label>Output USD /1M</label><input name="output" type="number" step="0.001" value="0">
+  `,async fd=>{
+    const rr=await api("/api/pricing",{method:"POST",body:JSON.stringify({provider:formVal(fd,"provider"),model:formVal(fd,"model"),input:formNum(fd,"input"),output:formNum(fd,"output")})});
+    if(!rr.ok)throw new Error(rr.data?.error||"failed");
+    pricing[`${formVal(fd,"provider")}:${formVal(fd,"model")}`]={input:formNum(fd,"input"),output:formNum(fd,"output")};
+    toast("Override saved","ok");render();
+  },"Save override");
+}
+/* ---------------- Router ---------------- */
+const PAGES={
+  "dashboard":pageDashboard,"providers":pageProviders,"combos":pageCombos,"keys":pageKeys,"models":pageModels,
+  "usage":pageUsage,"quota":pageQuota,"proxy-pools":pageProxyPools,"cli-tools":pageCliTools,"endpoint":pageEndpoint,
+  "token-saver":pageTokenSaver,"translator":pageTranslator,"basic-chat":pageBasicChat,"console-log":pageConsole,
+  "mitm":pageMitm,"profile":pageProfile,"media":pageMedia,"skills":pageSkills,"pxpipe":pagePxpipe,"pricing":pagePricing
+};
+async function render(){
+  if(window._esCleanup){try{window._esCleanup();}catch{}window._esCleanup=null;}
+  const path=location.pathname;
+  if(path==="/landing"){pageLanding();return;}
+  if(path==="/callback"){
+    // OAuth callback landing (e.g. Xiaomi redirect): show status and bounce to dashboard.
+    $("#app").innerHTML=`<div class="loginwrap"><div class="loginbox"><h2>OAuth callback</h2><p class="muted">Received. You can close this tab and return to the dashboard.</p><a class="btn primary" href="/dashboard">Open dashboard</a></div></div>`;
+    return;
+  }
+  const hash=(location.hash||"#/dashboard").replace(/^#/,"/");
+  const route=hash.split("/").filter(Boolean)[0]||"dashboard";
+  if(route==="login"){pageLogin();return;}
+  // Auth guard: if login required and no token, check status once.
+  const st=await api("/api/auth/status",{silent:true});
+  if(st.data?.requireLogin&&!st.data?.authenticated&&!localStorage.getItem("r9_token")){
+    location.hash="#/login";pageLogin();return;
+  }
+  const fn=PAGES[route]||pageDashboard;
+  try{await fn();}catch(err){$("#app").innerHTML=`<div class="loginwrap"><div class="loginbox"><h2>Something went wrong</h2><p class="muted">${esc(err.message||String(err))}</p><a class="btn primary" href="#/dashboard">Dashboard</a></div></div>`;}
+}
+window.addEventListener("hashchange",render);
+document.documentElement.dataset.theme=localStorage.getItem("r9_theme")||"dark";
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# 9Router Rust — unit systemd contoh. Pasang:
+#   sudo cp examples/systemd-9router.service /etc/systemd/system/9router.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now 9router
+[Unit]
+Description=9Router Rust (AI gateway & token saver)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/9router-rust serve --host 127.0.0.1 --port 20128
+Environment=DATA_DIR=/var/lib/9router
+Environment=RUST_LOG=info
+Restart=on-failure
+RestartSec=3
+# Hardening (opsional, sesuaikan): hanya izinkan baca/tulis data dir.
+# ReadWritePaths=/var/lib/9router
+# ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

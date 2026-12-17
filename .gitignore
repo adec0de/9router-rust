@@ -1,0 +1,9 @@
+/target
+**/*.rs.bk
+data/
+tmp/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+connect.env
+jwt-secret

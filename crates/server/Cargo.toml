@@ -1,0 +1,45 @@
+# nine-router (binary `9router-rust`) — server axum, gateway AI, CLI, dashboard embed.
+# Frontend dashboard adalah SPA statis yang di-embed ke binary (include_str!) — lihat docs/ARCHITECTURE.md.
+[package]
+name = "nine-router"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "9router-rust"
+path = "src/main.rs"
+
+[dependencies]
+nine-router-core = { path = "../core" }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+rand.workspace = true
+futures-util.workspace = true
+regex.workspace = true
+axum = { version = "0.8", features = ["ws", "multipart"] }
+jsonwebtoken.workspace = true
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip", "set-header", "limit"] }
+sqlx = { version = "0.8", features = ["sqlite", "runtime-tokio-rustls", "migrate", "chrono", "json", "uuid"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "socks", "multipart"] }
+clap = { version = "4", features = ["derive"] }
+toml = "0.8"
+url = "2"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+aes-gcm = "0.10"
+rcgen = { version = "0.13", features = ["pem"] }
+tokio-rustls = "0.26"
+rustls = { version = "0.23", features = ["ring", "tls12", "logging"] }
+rustls-native-certs = "0.8"
+time = "0.3"
